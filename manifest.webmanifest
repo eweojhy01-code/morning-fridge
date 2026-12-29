@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "우리의 아침 · 냉장고",
+  "short_name": "우리의 아침",
+  "description": "아침 메뉴 추천, 냉장고 재고, 레시피 북과 장보기",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f5ee",
+  "theme_color": "#f8f5ee",
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
