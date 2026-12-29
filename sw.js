@@ -1,4 +1,4 @@
-const CACHE='morning-fridge-pwa-v8-sync';
+const CACHE='morning-fridge-pwa-v9-left-memo';
 const CATEGORIES=['kimchi','produce','dairy','protein','eggbean','staple','processed','seasoning','other'];
 const FILES=['./index.html','./manifest.webmanifest','./icon-192.png','./supabase.js','./sync.js','./config.js','./icon-512.png',...CATEGORIES.map(k=>`./category-icons/${k}.png`)];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
