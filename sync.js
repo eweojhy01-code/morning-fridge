@@ -62,7 +62,8 @@
       else if (b === undefined) v = r ?? l;      // 처음 만나는 기록: 서버 우선, 없으면 내 것을 올림
       else if (l === b) v = r;                   // 상대만 바꿈(삭제 포함)
       else if (r === b) v = l;                   // 나만 바꿈(삭제 포함)
-      else v = l ?? r;                           // 둘 다 바꿈: 내 최신 내용, 한쪽이 지웠으면 남긴 쪽
+      else if (l !== undefined && r !== undefined && /^(inventory|shopping|book)\//.test(k)) v = stable(merge3(JSON.parse(b), JSON.parse(l), JSON.parse(r))); // 둘 다 바꿈: 칸별로 합침
+      else v = l ?? r;                           // 한쪽이 지웠으면 남긴 쪽
       if (v !== undefined) merged.set(k, v);
     }
     base = Object.fromEntries(remote);
@@ -166,7 +167,7 @@
   const HELP = {
     setup: '아직 공개용 키가 들어 있지 않아 이 폰에만 저장돼요. config.js를 확인해 주세요.',
     login: '두 폰에서 같은 계정으로 로그인하면 재료, 장보기, 레시피 북을 함께 써요.',
-    saving: '공용 냉장고와 내용을 맞추고 있어요.', ok: '두 폰이 같은 냉장고를 쓰고 있어요.',
+    saving: '공용 냉장고와 내용을 맞추고 있어요.', ok: '저장됐어요. 이 계정으로 로그인한 폰은 모두 같은 냉장고를 봐요.',
     offline: '지금 바꾼 내용은 이 폰에 저장했다가 인터넷이 연결되면 보내요.',
     error: '공용 냉장고에 연결하지 못했어요. 바꾼 내용은 이 폰에 남아 있어요. SQL 실행 여부와 Supabase 프로젝트가 일시 정지되지 않았는지 확인해 주세요.'
   };
@@ -175,7 +176,7 @@
   const css = document.createElement('style');
   css.textContent = '#syncChip{margin-left:auto;margin-right:8px;min-height:44px;padding:0 10px;border-radius:14px;font-size:12px;font-weight:750;white-space:nowrap;color:var(--muted)}#syncChip::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#b9b19c}#syncChip[data-s=ok]::before{background:#4c8a55}#syncChip[data-s=error]::before{background:#b8472f}#syncChip[data-s=saving]::before,#syncChip[data-s=offline]::before{background:#d59a35}.sync-banner{display:flex;align-items:center;gap:10px;justify-content:space-between}.sync-banner p{font-size:13px;line-height:1.5}';
   document.head.append(css); $('#settingsButton').before(chip);
-  function setStatus(s) { const changed = s !== status; status = s; chip.dataset.s = s; chip.textContent = LABEL[s]; chip.setAttribute('aria-label', '연동 상태: ' + LABEL[s]); if (changed && ['login', 'ok', 'setup'].includes(s)) paint(); }
+  function setStatus(s) { const changed = (s === 'login') !== (status === 'login'); status = s; chip.dataset.s = s; chip.textContent = LABEL[s]; chip.setAttribute('aria-label', '연동 상태: ' + LABEL[s]); if (changed) paint(); /* 로그인 안내가 나타나거나 사라질 때만 다시 그림 */ }
   function paint() {
     const typing = document.activeElement?.id === 'inventorySearch';
     if ($('#sheet').open || typing) { renderPending = true; return; }
@@ -188,7 +189,7 @@
   };
   function openSync() {
     const canLogin = client && !user;
-    openSheet('함께 쓰는 냉장고', `<div class="settings-list"><div class="info-block"><strong>${LABEL[status]}</strong>${esc(bootError || HELP[status])}</div>${canLogin ? `<form id="syncForm"><div class="field"><label for="syncEmail">공용 이메일</label><input id="syncEmail" name="email" type="email" autocomplete="username" required></div><div class="field"><label for="syncPw">비밀번호</label><input id="syncPw" name="password" type="password" autocomplete="current-password" required></div><div class="inline-error" role="alert"></div><button class="primary full" type="submit">로그인</button></form>` : ''}${user ? `<div class="info-block"><strong>로그인 계정</strong>${esc(user.email)}</div><button class="secondary full" type="button" data-sync="now">지금 맞추기</button><button class="secondary full danger" type="button" data-sync="logout">이 폰에서 로그아웃</button>` : ''}</div>`);
+    openSheet('함께 쓰는 냉장고', `<div class="settings-list"><div class="info-block"><strong>${LABEL[status]}</strong>${esc(bootError || HELP[status])}</div>${canLogin ? `<form id="syncForm"><div class="field"><label for="syncEmail">로그인 이메일</label><input id="syncEmail" name="email" type="email" autocomplete="username" required><p class="tiny">두 폰 모두 같은 이메일과 비밀번호를 넣어 주세요.</p></div><div class="field"><label for="syncPw">비밀번호</label><input id="syncPw" name="password" type="password" autocomplete="current-password" required></div><div class="inline-error" role="alert"></div><button class="primary full" type="submit">로그인</button></form>` : ''}${user ? `<div class="info-block"><strong>로그인 계정</strong>${esc(user.email)}</div><button class="secondary full" type="button" data-sync="now">최신 내용 불러오기</button><button class="secondary full danger" type="button" data-sync="logout">이 폰에서 로그아웃</button>` : ''}</div>`);
   }
   chip.addEventListener('click', openSync);
   document.addEventListener('click', e => { const a = e.target.closest('[data-sync]')?.dataset.sync; if (a === 'open') openSync(); if (a === 'logout') logout(); if (a === 'now') { closeSheet(); setStatus('saving'); sync().then(() => toast(HELP[status])); } });
